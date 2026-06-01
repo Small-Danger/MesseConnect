@@ -1,0 +1,26 @@
+# Dépendances
+**/node_modules/
+backend/vendor/
+
+# Build
+frontend/dist/
+
+# Secrets et config locale
+**/.env
+**/.env.local
+**/.env.*.local
+backend/.env.backup
+backend/.env.production
+
+# Logs et cache
+*.log
+backend/storage/*.key
+backend/.phpunit.cache
+backend/.phpunit.result.cache
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.sw?
