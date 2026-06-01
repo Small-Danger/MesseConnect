@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Paroisse\RegisterParoisseRequest;
 use App\Http\Resources\Api\Paroisse\ParoisseResource;
 use App\Http\Resources\Api\Paroisse\UserParoisseResource;
+use App\Models\Diocese;
 use App\Models\Paroisse;
 use App\Models\UserParoisse;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,18 @@ use Illuminate\Support\Facades\DB;
 
 class RegisterController extends Controller
 {
+    public function dioceses(): JsonResponse
+    {
+        $dioceses = Diocese::query()
+            ->where('actif', true)
+            ->orderBy('nom')
+            ->get(['id', 'nom', 'ville']);
+
+        return response()->json([
+            'dioceses' => $dioceses,
+        ]);
+    }
+
     public function store(RegisterParoisseRequest $request): JsonResponse
     {
         $result = DB::transaction(function () use ($request) {

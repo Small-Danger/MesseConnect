@@ -19,6 +19,25 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
 }
 
+function extractErrorMessage(payload: unknown): string {
+  if (typeof payload !== 'object' || payload === null) {
+    return 'Une erreur est survenue.';
+  }
+
+  const errors = (payload as { errors?: Record<string, string[]> }).errors;
+  if (errors && typeof errors === 'object') {
+    const first = Object.values(errors).flat().find((msg) => typeof msg === 'string' && msg.length > 0);
+    if (first) return first;
+  }
+
+  const message = (payload as { message?: unknown }).message;
+  if (typeof message === 'string' && message.length > 0) {
+    return message;
+  }
+
+  return 'Une erreur est survenue.';
+}
+
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { token, body, headers, ...rest } = options;
 
@@ -36,15 +55,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const payload: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const message =
-      typeof payload === 'object' &&
-      payload !== null &&
-      'message' in payload &&
-      typeof (payload as { message: unknown }).message === 'string'
-        ? (payload as { message: string }).message
-        : 'Une erreur est survenue.';
-
-    throw new ApiError(message, response.status, payload);
+    throw new ApiError(extractErrorMessage(payload), response.status, payload);
   }
 
   return payload as T;
@@ -63,15 +74,7 @@ export async function apiUpload<T>(path: string, formData: FormData, token?: str
   const payload: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const message =
-      typeof payload === 'object' &&
-      payload !== null &&
-      'message' in payload &&
-      typeof (payload as { message: unknown }).message === 'string'
-        ? (payload as { message: string }).message
-        : 'Une erreur est survenue.';
-
-    throw new ApiError(message, response.status, payload);
+    throw new ApiError(extractErrorMessage(payload), response.status, payload);
   }
 
   return payload as T;

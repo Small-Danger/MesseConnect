@@ -11,7 +11,7 @@ import { fideleService } from '../../services/fideleService';
 import { useAuthStore } from '../../stores/authStore';
 import { useParoisseStore } from '../../stores/paroisseStore';
 
-const filters = ['Toutes', 'Ouaga', 'Bobo', 'Diocèse'] as const;
+const filters = ['Toutes', 'Ouaga', 'Bobo', 'Koudougou'] as const;
 
 export default function ParishSearchPage() {
   const navigate = useNavigate();

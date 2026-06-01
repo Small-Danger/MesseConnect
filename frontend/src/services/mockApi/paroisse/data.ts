@@ -1,4 +1,4 @@
-export type DemandeStatut = 'en_attente' | 'confirmee' | 'payee' | 'celebree' | 'rejetee';
+export type DemandeStatut = 'en_attente' | 'confirmee' | 'payee' | 'celebree' | 'rejetee' | 'annulee';
 export type TicketStatut = 'ouvert' | 'en_cours' | 'resolu';
 
 export interface ParoisseProfile {

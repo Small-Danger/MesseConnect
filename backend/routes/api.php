@@ -90,6 +90,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
 Route::prefix('paroisse')->name('paroisse.')->group(function () {
     Route::post('login', [ParoisseAuthController::class, 'login'])->name('login');
+    Route::get('dioceses', [RegisterController::class, 'dioceses'])->name('dioceses.index');
     Route::post('register', [RegisterController::class, 'store'])->name('register');
 
     Route::middleware(['auth:paroisse', 'account.active'])->group(function () {
@@ -117,6 +118,7 @@ Route::prefix('paroisse')->name('paroisse.')->group(function () {
         Route::put('messes/{messe}', [MesseController::class, 'update'])->name('messes.update');
         Route::delete('messes/{messe}', [MesseController::class, 'destroy'])->name('messes.destroy');
         Route::post('messes/{messe}/celebrer', [MesseController::class, 'celebrer'])->name('messes.celebrer');
+        Route::post('messes/{messe}/annuler', [MesseController::class, 'annuler'])->name('messes.annuler');
 
         Route::get('demandes', [DemandeMesseController::class, 'index'])->name('demandes.index');
         Route::get('demandes/{demande_messe}', [DemandeMesseController::class, 'show'])->name('demandes.show');

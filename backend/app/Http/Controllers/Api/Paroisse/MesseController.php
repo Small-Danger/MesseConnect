@@ -132,6 +132,52 @@ class MesseController extends Controller
         ]);
     }
 
+    public function annuler(
+        Request $request,
+        Messe $messe,
+        DemandeMesseStatutService $statutService,
+    ): JsonResponse {
+        $this->ensureBelongsToParoisse($request, $messe);
+
+        if ($messe->statut === 'celebree') {
+            return response()->json([
+                'message' => 'Impossible d\'annuler une messe déjà célébrée.',
+            ], 422);
+        }
+
+        if ($messe->statut === 'annulee') {
+            return response()->json([
+                'message' => 'Ce créneau est déjà annulé.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($messe, $statutService) {
+            $messe->update([
+                'statut' => 'annulee',
+                'reservable' => false,
+                'visible' => false,
+            ]);
+
+            $messe->demandes()
+                ->whereNotIn('statut', ['annulee', 'celebree'])
+                ->each(function ($demande) use ($statutService) {
+                    $statutService->mettreAJour($demande, 'annulee', 'Messe annulée par la paroisse');
+                });
+        });
+
+        $messe->load([
+            'modeleMesse',
+            'demandes.typeOffrande',
+            'demandes.fidele',
+            'demandes.paiements.moyenPaiement',
+        ])->loadCount('demandes');
+
+        return response()->json([
+            'message' => 'Messe annulée. Les intentions concernées ont été marquées comme annulées.',
+            'messe' => new MesseResource($messe),
+        ]);
+    }
+
     public function celebrer(
         Request $request,
         Messe $messe,

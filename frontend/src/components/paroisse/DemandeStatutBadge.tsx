@@ -6,6 +6,7 @@ const labels: Record<DemandeStatut, string> = {
   payee: 'Payée',
   celebree: 'Célébrée',
   rejetee: 'Rejetée',
+  annulee: 'Annulée',
 };
 
 const styles: Record<DemandeStatut, string> = {
@@ -14,6 +15,7 @@ const styles: Record<DemandeStatut, string> = {
   payee: 'bg-teal-light text-teal-800',
   celebree: 'bg-teal-light text-teal-900',
   rejetee: 'bg-red-50 text-red-700',
+  annulee: 'bg-gray-100 text-gray-700',
 };
 
 export function DemandeStatutBadge({ statut }: { statut: DemandeStatut }) {

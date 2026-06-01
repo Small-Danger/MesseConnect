@@ -1,4 +1,4 @@
-import { Pencil, Printer, Trash2 } from 'lucide-react';
+import { Ban, Pencil, Printer, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Modal } from '../modals/Modal';
@@ -25,9 +25,18 @@ interface MesseDetailModalProps {
   onCelebrated?: () => void;
   onUpdated?: () => void;
   onDeleted?: () => void;
+  onCancelled?: () => void;
 }
 
-export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated, onDeleted }: MesseDetailModalProps) {
+export function MesseDetailModal({
+  open,
+  onClose,
+  messe,
+  onCelebrated,
+  onUpdated,
+  onDeleted,
+  onCancelled,
+}: MesseDetailModalProps) {
   const token = useParoisseAppStore((s) => s.token);
   const celebrerMesse = useParoisseAppStore((s) => s.celebrerMesse);
   const [demandes, setDemandes] = useState<ParoisseDemande[]>([]);
@@ -38,6 +47,8 @@ export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const { register, handleSubmit, reset } = useForm<EditForm>();
@@ -46,6 +57,7 @@ export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated
     if (!open || !messe) return;
     setEditing(false);
     setConfirmDelete(false);
+    setConfirmCancel(false);
     setError(null);
     setLoading(true);
     paroisseService
@@ -70,6 +82,7 @@ export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated
   const isCancelled = displayMesse.statut === 'annulee';
   const canEdit = !isCelebrated && !isCancelled;
   const canDelete = canEdit && !loading && demandes.length === 0;
+  const canCancelMesse = canEdit && !loading && demandes.length > 0;
 
   const handleCelebrate = async () => {
     setCelebrating(true);
@@ -101,6 +114,30 @@ export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated
       setError('Impossible de modifier ce créneau.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleCancelMesse = async () => {
+    setCancelling(true);
+    setError(null);
+    try {
+      const fresh = await paroisseService.annulerMesse(token, messe.id);
+      setDemandes(fresh.demandes);
+      setDisplayMesse(fresh.messe);
+      setConfirmCancel(false);
+      onCancelled?.();
+      onUpdated?.();
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'Impossible d\'annuler cette messe.';
+      setError(message);
+      setConfirmCancel(false);
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -187,15 +224,20 @@ export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated
                 </button>
               ) : null}
             </div>
-            {canEdit && demandes.length > 0 ? (
+            {canCancelMesse ? (
               <p className="text-xs text-amber-700 mt-2">
-                Ce créneau compte {demandes.length} intention{demandes.length > 1 ? 's' : ''} — suppression
-                impossible.
+                Ce créneau compte {demandes.length} intention{demandes.length > 1 ? 's' : ''}. Vous pouvez l&apos;annuler
+                (les fidèles seront informés via le statut de leur demande) mais pas le supprimer.
               </p>
             ) : null}
             {isCelebrated ? (
               <span className="inline-flex mt-2 px-2 py-0.5 rounded-full text-xs font-medium bg-teal text-white">
                 Messe célébrée
+              </span>
+            ) : null}
+            {isCancelled ? (
+              <span className="inline-flex mt-2 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-600 text-white">
+                Messe annulée
               </span>
             ) : null}
           </div>
@@ -273,6 +315,16 @@ export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated
                 : `Marquer la messe comme célébrée (${aCelebrer.length} intention${aCelebrer.length > 1 ? 's' : ''})`}
             </button>
           ) : null}
+          {canCancelMesse ? (
+            <button
+              type="button"
+              onClick={() => setConfirmCancel(true)}
+              className="inline-flex items-center justify-center gap-1.5 min-h-touch rounded-xl border border-amber-300 text-amber-900 font-medium px-4"
+            >
+              <Ban className="h-4 w-4" />
+              Annuler la messe
+            </button>
+          ) : null}
           {canDelete ? (
             <button
               type="button"
@@ -293,6 +345,31 @@ export function MesseDetailModal({ open, onClose, messe, onCelebrated, onUpdated
         </div>
         {error && !editing ? <p className="text-sm text-red-600 print:hidden">{error}</p> : null}
       </div>
+
+      <Modal open={confirmCancel} onClose={() => setConfirmCancel(false)} title="Annuler cette messe ?" size="sm">
+        <p className="text-sm text-gray-600 mb-4">
+          La messe « {displayMesse.titre} » du {formatDateLabel(displayMesse.date)} à{' '}
+          {displayMesse.heure.slice(0, 5)} sera marquée comme annulée. Les {demandes.length} intention
+          {demandes.length > 1 ? 's' : ''} liée{demandes.length > 1 ? 's' : ''} passeront au statut annulé.
+        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setConfirmCancel(false)}
+            className="flex-1 min-h-touch rounded-xl border border-gray-200 text-sm font-medium"
+          >
+            Retour
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCancelMesse()}
+            disabled={cancelling}
+            className="flex-1 min-h-touch rounded-xl bg-amber-700 text-white text-sm font-medium disabled:opacity-60"
+          >
+            {cancelling ? 'Annulation…' : 'Confirmer l\'annulation'}
+          </button>
+        </div>
+      </Modal>
 
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Supprimer ce créneau ?" size="sm">
         <p className="text-sm text-gray-600 mb-4">

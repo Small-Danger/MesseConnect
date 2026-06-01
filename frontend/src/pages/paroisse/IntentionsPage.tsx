@@ -345,6 +345,9 @@ export default function IntentionsPage() {
         onDeleted={() => {
           void loadPlanningIntentions(buildUpcomingPlanningFilters(period, debouncedQuery));
         }}
+        onCancelled={() => {
+          void loadPlanningIntentions(buildUpcomingPlanningFilters(period, debouncedQuery));
+        }}
       />
 
       <DemandeDetailsModal

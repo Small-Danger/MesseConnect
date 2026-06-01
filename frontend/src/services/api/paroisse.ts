@@ -60,7 +60,43 @@ export interface ParoisseDashboardData {
 
 export type { MesseWithDemandes } from './mappers/paroisseDemande';
 
+export interface RegistrationDiocese {
+  id: string;
+  nom: string;
+  ville: string | null;
+}
+
+export interface ParoisseRegisterPayload {
+  paroisse: {
+    nom: string;
+    email: string;
+    telephone?: string;
+    adresse?: string;
+    ville?: string;
+    pays?: string;
+    site_web?: string;
+    diocese_id?: string;
+  };
+  responsable: {
+    nom: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+  };
+}
+
 export const paroisseApi = {
+  getRegistrationDioceses() {
+    return apiRequest<{ dioceses: RegistrationDiocese[] }>('/paroisse/dioceses');
+  },
+
+  register(data: ParoisseRegisterPayload) {
+    return apiRequest<{ message: string }>('/paroisse/register', {
+      method: 'POST',
+      body: data,
+    });
+  },
+
   login(email: string, password: string) {
     return apiRequest<AuthResponse<ApiParoisseUser>>('/paroisse/login', {
       method: 'POST',
@@ -173,6 +209,18 @@ export const paroisseApi = {
 
   async celebrerMesse(token: string, messeId: string): Promise<MesseWithDemandes> {
     const res = await apiRequest<{ messe: ApiParoisseMesse }>(`/paroisse/messes/${messeId}/celebrer`, {
+      method: 'POST',
+      token,
+    });
+
+    return {
+      messe: mapParoisseMesse(res.messe),
+      demandes: (res.messe.demandes ?? []).map(mapParoisseDemande),
+    };
+  },
+
+  async annulerMesse(token: string, messeId: string): Promise<MesseWithDemandes> {
+    const res = await apiRequest<{ messe: ApiParoisseMesse }>(`/paroisse/messes/${messeId}/annuler`, {
       method: 'POST',
       token,
     });

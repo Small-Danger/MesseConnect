@@ -123,6 +123,11 @@ export default function CalendarPage() {
           void loadPlanningIntentions();
           if (range) void loadCalendarPlanning(range.from, range.to);
         }}
+        onCancelled={() => {
+          const range = useParoisseAppStore.getState().lastCalendarRange;
+          void loadPlanningIntentions();
+          if (range) void loadCalendarPlanning(range.from, range.to);
+        }}
       />
 
       <ScheduleMassDrawer />

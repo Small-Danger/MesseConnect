@@ -99,7 +99,7 @@ export const fideleApi = {
       const villeMap: Record<string, string> = {
         Ouaga: 'Ouagadougou',
         Bobo: 'Bobo',
-        Diocèse: '',
+        Koudougou: 'Koudougou',
       };
       const ville = villeMap[filters.ville] ?? filters.ville;
       if (ville) params.set('ville', ville);

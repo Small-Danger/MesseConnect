@@ -24,6 +24,7 @@ class RegisterParoisseRequest extends FormRequest
             'paroisse.ville' => ['nullable', 'string', 'max:255'],
             'paroisse.pays' => ['nullable', 'string', 'max:255'],
             'paroisse.description' => ['nullable', 'string'],
+            'paroisse.site_web' => ['nullable', 'string', 'max:255'],
             'paroisse.diocese_id' => ['nullable', 'uuid', 'exists:dioceses,id'],
             'responsable.nom' => ['required', 'string', 'max:255'],
             'responsable.email' => ['required', 'email', 'max:255', 'unique:user_paroisses,email'],

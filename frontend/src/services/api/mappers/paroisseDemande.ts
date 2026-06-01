@@ -63,7 +63,7 @@ export function mapDashboardKpis(stats: ApiParoisseDashboard['statistiques']): D
 
 export function mapParoisseDemande(api: ApiParoisseDemande): ParoisseDemande {
   const paiement = api.paiements?.[0];
-  const statut = api.statut === 'annulee' ? 'rejetee' : (api.statut as DemandeStatut);
+  const statut = api.statut as DemandeStatut;
 
   return {
     id: String(api.id),

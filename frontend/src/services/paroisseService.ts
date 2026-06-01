@@ -1,5 +1,11 @@
 import { USE_MOCK_API } from '../config/env';
-import { paroisseApi, type MesseWithDemandes, type ParoisseDashboardData } from './api/paroisse';
+import {
+  paroisseApi,
+  type MesseWithDemandes,
+  type ParoisseDashboardData,
+  type ParoisseRegisterPayload,
+  type RegistrationDiocese,
+} from './api/paroisse';
 import { mapParoisseProfile } from './api/mappers/paroisse';
 import type {
   CampagneParoisse,
@@ -18,6 +24,25 @@ import { paroisseMockApi } from './mockApi/paroisse';
 import type { GuichetIntentionInput, HistoriqueFilters, PlanningFilters } from '../types/paroisseIntentions';
 
 export const paroisseService = {
+  async getRegistrationDioceses(): Promise<RegistrationDiocese[]> {
+    if (USE_MOCK_API) {
+      return [
+        { id: 'mock-ouaga', nom: 'Archidiocèse de Ouagadougou', ville: 'Ouagadougou' },
+        { id: 'mock-bobo', nom: 'Diocèse de Bobo-Dioulasso', ville: 'Bobo-Dioulasso' },
+      ];
+    }
+    const res = await paroisseApi.getRegistrationDioceses();
+    return res.dioceses;
+  },
+
+  async registerParoisse(data: ParoisseRegisterPayload): Promise<void> {
+    if (USE_MOCK_API) {
+      await paroisseMockApi.register({});
+      return;
+    }
+    await paroisseApi.register(data);
+  },
+
   async login(email: string, password: string): Promise<{ token: string }> {
     if (USE_MOCK_API) {
       const res = await paroisseMockApi.login(email, password);
@@ -163,6 +188,12 @@ export const paroisseService = {
     if (USE_MOCK_API) return paroisseMockApi.deleteMesse(id);
     if (!token) throw new Error('Non authentifié');
     await paroisseApi.deleteMesse(token, id);
+  },
+
+  async annulerMesse(token: string | null, id: string): Promise<MesseWithDemandes> {
+    if (USE_MOCK_API) return paroisseMockApi.annulerMesse(id);
+    if (!token) throw new Error('Non authentifié');
+    return paroisseApi.annulerMesse(token, id);
   },
 
   async scheduleRecurringMesses(

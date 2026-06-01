@@ -1,21 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { FormInput } from '../../components/forms/FormInput';
 import { FormSelect } from '../../components/forms/FormSelect';
 import { PasswordInput } from '../../components/forms/PasswordInput';
 import { PhoneInputBF } from '../../components/forms/PhoneInputBF';
-import { PAROISSE_DIOCESES } from '../../constants/paroisse';
 import {
   ParoisseAuthFooterLink,
   ParoisseAuthLayout,
 } from '../../components/paroisse/ParoisseAuthLayout';
-import { paroisseMockApi } from '../../services/mockApi/paroisse';
+import type { RegistrationDiocese } from '../../services/api/paroisse';
+import { paroisseService } from '../../services/paroisseService';
 
 interface RegisterForm {
   nomParoisse: string;
   adresse: string;
-  diocese: string;
+  diocese_id: string;
   siteWeb: string;
   telephone: string;
   email: string;
@@ -28,6 +28,8 @@ interface RegisterForm {
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [authError, setAuthError] = useState('');
+  const [dioceses, setDioceses] = useState<RegistrationDiocese[]>([]);
+  const [loadingDioceses, setLoadingDioceses] = useState(true);
   const {
     register,
     handleSubmit,
@@ -35,10 +37,42 @@ export default function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterForm>();
 
+  useEffect(() => {
+    paroisseService
+      .getRegistrationDioceses()
+      .then(setDioceses)
+      .catch(() => setDioceses([]))
+      .finally(() => setLoadingDioceses(false));
+  }, []);
+
+  const dioceseOptions = dioceses.map((d) => ({
+    value: d.id,
+    label: d.ville ? `${d.nom} (${d.ville})` : d.nom,
+  }));
+
   const onSubmit = async (data: RegisterForm) => {
     setAuthError('');
+    const selectedDiocese = dioceses.find((d) => d.id === data.diocese_id);
+
     try {
-      await paroisseMockApi.register(data as unknown as Record<string, string>);
+      await paroisseService.registerParoisse({
+        paroisse: {
+          nom: data.nomParoisse,
+          email: data.email,
+          telephone: data.telephone,
+          adresse: data.adresse,
+          ville: selectedDiocese?.ville ?? undefined,
+          pays: 'Burkina Faso',
+          site_web: data.siteWeb?.trim() || undefined,
+          diocese_id: data.diocese_id || undefined,
+        },
+        responsable: {
+          nom: data.responsable,
+          email: data.email,
+          password: data.password,
+          password_confirmation: data.password_confirmation,
+        },
+      });
       navigate('/paroisse/pending');
     } catch (e) {
       setAuthError(e instanceof Error ? e.message : 'Inscription impossible');
@@ -49,7 +83,9 @@ export default function RegisterPage() {
     <ParoisseAuthLayout variant="register">
       <div className="lg:rounded-2xl lg:border lg:border-gray-100 lg:bg-white lg:p-8 lg:shadow-sm">
         <h1 className="text-2xl font-bold text-teal-900">Inscription paroisse</h1>
-        <p className="mt-2 text-sm text-gray-500">Informations sur votre paroisse</p>
+        <p className="mt-2 text-sm text-gray-500">
+          Informations sur votre paroisse. L&apos;email servira aussi pour la connexion du responsable.
+        </p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -67,9 +103,10 @@ export default function RegisterPage() {
             />
             <FormSelect
               label="Diocèse *"
-              options={[...PAROISSE_DIOCESES]}
-              error={errors.diocese}
-              {...register('diocese', { required: 'Diocèse requis' })}
+              options={dioceseOptions}
+              disabled={loadingDioceses}
+              error={errors.diocese_id}
+              {...register('diocese_id', { required: 'Diocèse requis' })}
             />
             <FormInput
               label="Site web (optionnel)"
@@ -138,11 +175,16 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || loadingDioceses || dioceseOptions.length === 0}
             className="w-full min-h-touch rounded-xl bg-teal-900 font-semibold text-white active:scale-[0.98] disabled:opacity-60"
           >
             {isSubmitting ? 'Envoi…' : 'Soumettre ma demande'}
           </button>
+          {!loadingDioceses && dioceseOptions.length === 0 ? (
+            <p className="text-sm text-amber-700">
+              Aucun diocèse disponible pour l&apos;inscription. Contactez MesseConnect.
+            </p>
+          ) : null}
         </form>
 
         <ParoisseAuthFooterLink

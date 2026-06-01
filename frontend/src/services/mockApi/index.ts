@@ -95,10 +95,13 @@ export const mockApi = {
       result = result.filter((p) => p.nom.toLowerCase().includes(q) || p.ville.toLowerCase().includes(q));
     }
     if (filters?.ville && filters.ville !== 'Toutes') {
-      result = result.filter((p) => p.ville.includes(filters.ville!.replace('Ouaga', 'Ouagadougou').replace('Bobo', 'Bobo')));
-    }
-    if (filters?.diocese && filters.diocese !== 'Toutes') {
-      result = result.filter((p) => p.diocese.includes(filters.diocese!));
+      const villeMap: Record<string, string> = {
+        Ouaga: 'Ouagadougou',
+        Bobo: 'Bobo',
+        Koudougou: 'Koudougou',
+      };
+      const ville = villeMap[filters.ville] ?? filters.ville;
+      result = result.filter((p) => p.ville.includes(ville));
     }
     return result;
   },

@@ -161,6 +161,23 @@ export const paroisseMockApi = {
     return { messe, demandes: demandes.filter((d) => d.messeId === messeId) };
   },
 
+  async annulerMesse(messeId: string) {
+    await delay(400);
+    const messe = messes.find((m) => m.id === messeId);
+    if (!messe) throw new Error('Messe introuvable');
+    if (messe.statut === 'celebree') {
+      throw new Error('Impossible d\'annuler une messe déjà célébrée.');
+    }
+    messes = messes.map((m) => (m.id === messeId ? { ...m, statut: 'annulee' as const } : m));
+    demandes = demandes.map((d) =>
+      d.messeId === messeId && d.statut !== 'celebree' && d.statut !== 'annulee'
+        ? { ...d, statut: 'annulee' as const }
+        : d,
+    );
+    const updated = messes.find((m) => m.id === messeId)!;
+    return { messe: updated, demandes: demandes.filter((d) => d.messeId === messeId) };
+  },
+
   async getDemande(id: string) {
     await delay(200);
     const d = demandes.find((x) => x.id === id);
